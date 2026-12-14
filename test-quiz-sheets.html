@@ -107,7 +107,7 @@
 <div class="wrap">
 
 <header>
-  <p class="eyebrow">Migration Test · Airtable → Google Sheets</p>
+  <p class="eyebrow">Google Sheets 저장 테스트</p>
   <h1>점수 저장 테스트</h1>
   <p class="sub">실제 퀴즈와 같은 경로로 3문항을 풀고 저장합니다. 결과는 아래 로그에 그대로 기록됩니다.</p>
 </header>
@@ -140,11 +140,6 @@
       <label for="phone">전화 뒷 4자리</label>
       <input type="text" id="phone" value="0000" maxlength="4">
     </div>
-  </div>
-
-  <div class="toggle">
-    <input type="checkbox" id="dual">
-    <label for="dual" style="margin:0;font-weight:400">Airtable에도 함께 저장 (레코드·API 한도를 소모합니다)</label>
   </div>
 
   <button class="primary" id="startBtn">연결 확인하고 시작</button>
@@ -339,11 +334,6 @@ document.getElementById('submitBtn').addEventListener('click', async function(){
     }
     verdict.className = 'verdict show v-err';
     verdict.textContent = '✕ 저장 실패 — 위 로그의 마지막 줄을 확인하세요.';
-  }
-
-  if (document.getElementById('dual').checked){
-    log('Airtable 병행 저장은 이 테스트 페이지에서 비활성화되어 있습니다.', 'l-warn');
-    log('토큰을 공개 파일에 다시 넣지 않기 위한 조치입니다. 실제 퀴즈 파일에서 검증하세요.', 'l-dim');
   }
 
   document.getElementById('resetBtn').classList.remove('hide');

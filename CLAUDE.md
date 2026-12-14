@@ -40,12 +40,11 @@
 
 ## 빌드 스크립트
 - `balance_answers.py` — 정답 분포 균등화
-- `patch_to_sheets_v1.1.py --apply` — HTML 일괄 패치 (자동 백업)
 - `push.py` — 파일 관리
 
-## 점수 저장 (마이그레이션 중)
-- **이전**: Airtable (`appmCOjqp5xIJuPqt` 등) — 2026-07 무료 플랜 한도 도달
-- **현재**: Google Drive + Google Sheets
+## 점수 저장
+- **Google Sheets** 웹앱(`GS_ENDPOINT`)으로만 저장한다. Airtable 코드는 2026-12-15 에 모든 HTML 에서 제거했다.
+- 저장 확인용 페이지: `test-quiz-sheets.html`
 - **점수 필드**: 이름, 학교, 날짜, 섹션명, 총점, 총문항수, 풀이시간
 - **남은 마이그레이션 작업 5가지**: 노션 작업 색인의 "진행 중인 작업" 참조
 
