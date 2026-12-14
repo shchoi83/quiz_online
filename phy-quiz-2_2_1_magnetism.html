@@ -568,16 +568,8 @@ h1 {
 <div class="saving-toast" id="savingToast"></div>
 
 <script>
-// ══════════════════════════════════════
-// Airtable 설정
-// ══════════════════════════════════════
-const AT_TOKEN   = "patBcLElKAr7fPbgS.0f288a25e39501f27d9d33569371fc819acb54173cf44daa68fc028f16e479f9";
-const AT_BASE    = "appmCOjqp5xIJuPqt";
-const AT_SCORES  = "scores";
-
 // ── Google Sheets 웹앱 (주 저장소) ──
 const GS_ENDPOINT = "https://script.google.com/macros/s/AKfycbzay6SAgvghcFDisFxk32UjxOpSg7aa7k85PrlqIYYE6fuCrAZAsbb_yyQI6N06y0zzrA/exec";
-const DUAL_WRITE  = false;   // 전환 완료 후 false 로 바꾸면 Airtable 전송 중단
 
 // ══════════════════════════════════════
 // 퀴즈 메타
@@ -830,7 +822,7 @@ function retryOpt(num, chosen) {
 }
 
 // ══════════════════════════════════════
-// 점수 저장 (Google Sheets 주 저장소 + Airtable 병행)
+// 점수 저장 (Google Sheets)
 // ══════════════════════════════════════
 function buildPayload(score, total) {
   return {
@@ -865,36 +857,13 @@ async function saveToSheets(payload) {
   return data;
 }
 
-async function saveToAirtable(payload) {
-  const res = await fetch(`https://api.airtable.com/v0/${AT_BASE}/${AT_SCORES}`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${AT_TOKEN}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ fields: payload })
-  });
-  if (!res.ok) throw new Error('airtable ' + res.status);
-  return true;
-}
-
 async function saveScore(score, total) {
   toast('점수 저장 중...');
-  const payload = buildPayload(score, total);
-
-  const jobs = [saveToSheets(payload)];
-  if (DUAL_WRITE) jobs.push(saveToAirtable(payload));
-
-  const results = await Promise.allSettled(jobs);
-  const sheetsOk   = results[0].status === 'fulfilled';
-  const airtableOk = DUAL_WRITE ? results[1].status === 'fulfilled' : false;
-
-  if (!sheetsOk) console.warn('[Sheets 저장 실패]', results[0].reason);
-  if (DUAL_WRITE && !airtableOk) console.warn('[Airtable 저장 실패]', results[1].reason);
-
-  if (sheetsOk || airtableOk) {
+  try {
+    await saveToSheets(buildPayload(score, total));
     toast('✓ 점수가 저장되었습니다.');
-  } else {
+  } catch (e) {
+    console.warn('[Sheets 저장 실패]', e);
     toast('저장 실패 — 네트워크를 확인해주세요.');
   }
 }

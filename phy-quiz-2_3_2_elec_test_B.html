@@ -139,7 +139,7 @@ h1{font-size:1.6rem;font-weight:700;letter-spacing:-.03em}
 <div class="saving-toast" id="savingToast"></div>
 
 <script>
-const AT_TOKEN="patBcLElKAr7fPbgS.0f288a25e39501f27d9d33569371fc819acb54173cf44daa68fc028f16e479f9",AT_BASE="appmCOjqp5xIJuPqt",AT_TABLE="scores";
+const GS_ENDPOINT = "https://script.google.com/macros/s/AKfycbzay6SAgvghcFDisFxk32UjxOpSg7aa7k85PrlqIYYE6fuCrAZAsbb_yyQI6N06y0zzrA/exec";
 const QUIZ_META={
   subjectCode:"PHY",
   subjectName:"PHY",
@@ -283,10 +283,10 @@ function retryOpt(num,chosen){
 async function saveScore(score,total){
   toast('점수 저장 중...');
   try{
-    const res=await fetch(`https://api.airtable.com/v0/${AT_BASE}/${AT_TABLE}`,{
+    const res=await fetch(GS_ENDPOINT,{
       method:'POST',
-      headers:{'Authorization':`Bearer ${AT_TOKEN}`,'Content-Type':'application/json'},
-      body:JSON.stringify({fields:{
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({
         '이름':userName,'학교':userSchool,'phone_last4':userPhone,
         '날짜':new Date().toISOString().split('T')[0],
         '과목코드':QUIZ_META.subjectCode,'과목명':QUIZ_META.subjectName,
@@ -294,9 +294,9 @@ async function saveScore(score,total){
         '중단원번호':QUIZ_META.subNo,'중단원명':QUIZ_META.subName,
         '섹션번호':QUIZ_META.sectionNo,'섹션명':QUIZ_META.sectionName,
         '총점':score,'총문항수':total,'풀이시간':fmtTime(elapsedSec)
-      } })
+      })
     });
-    if(res.ok)toast('✓ 점수가 저장되었습니다.');
+    if((await res.json()).ok===true)toast('✓ 점수가 저장되었습니다.');
     else toast('저장 실패');
   }catch(e){toast('저장 실패');}
 }
