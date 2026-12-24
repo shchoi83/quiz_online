@@ -106,7 +106,14 @@ const PASS = 0.9;   // 통과 기준 (quiz_DB/rules/operations.yaml)
 
 const quizId = (params.get('q') || '').trim().toUpperCase();
 // 토큰은 # 뒤에 둔다. 서버 접속 기록에 남지 않는다
-const token = (new URLSearchParams(location.hash.slice(1)).get('t') || '').trim();
+const hash = new URLSearchParams(location.hash.slice(1));
+const token = (hash.get('t') || '').trim();
+// 관리자 모드: 관리 앱의 '미리보기'가 준 임시 출입증. 주소에서 지우고 이 창에만 둔다 (주소를 복사해도 새지 않게)
+let ticket = '';
+if (!token) try {
+  if (hash.get('a')) { sessionStorage.setItem('quizAdmin', hash.get('a')); history.replaceState(null, '', location.pathname + location.search); }
+  ticket = sessionStorage.getItem('quizAdmin') || '';
+} catch (e) { ticket = hash.get('a') || ''; }
 const feedUrl = '/students/s/' + encodeURIComponent(token) + '/';
 const draftKey = 'quiz:' + token + ':' + quizId;
 
@@ -142,7 +149,7 @@ let meta, questions, me = null;      // me: { name, best, total, tries }  토큰
 let answers = {}, baseSec = 0, startedAt = 0, ticker = null, attempt = null;
 
 const elapsed = () => baseSec + Math.floor((Date.now() - startedAt) / 1000);
-const brand = () => `<div class="brand-strip"><span class="brand-name">물리는 최성훈</span>${token ? `<a href="${feedUrl}">내 피드로 돌아가기</a>` : '<span>physicsatoz.com</span>'}</div>`;
+const brand = () => `<div class="brand-strip"><span class="brand-name">물리는 최성훈</span>${token ? `<a href="${feedUrl}">내 피드로 돌아가기</a>` : `<span>${ticket ? '관리자 모드' : 'physicsatoz.com'}</span>`}</div>`;
 
 /* ── 풀던 답 보관: 새로고침하거나 전화가 와도 이어서 푼다 ── */
 const draft = {
@@ -184,11 +191,51 @@ function questionHtml(q, optsHtml, tail = '') {
   const fig = q.fig ? `<div class="q-fig"><img src="${esc(q.fig)}" alt="${q.num}번 문제 그림" loading="lazy"></div>` : '';
   return `<section class="q" id="q${q.num}" data-num="${q.num}"><div class="q-no">${q.num}번</div><div class="q-text">${mathText(body.trim())}</div>${fig}${box}<div class="opts">${optsHtml}</div>${tail}</section>`;
 }
+const expHtml = q => `<div class="exp"><b>해설</b>${mathText(q.exp)}</div>${q.sol ? `<div class="sol"><img src="${esc(q.sol)}" alt="${q.num}번 해설 그림"></div>` : ''}`;
 const optHtml = (text, n, cls = '', mark = '', attr = '') =>
   `<button type="button" class="opt ${cls}" data-opt="${n}" ${attr}><span class="opt-no">${n}</span><span class="opt-body">${mathText(text)}</span>${mark ? `<span class="mark">${mark}</span>` : ''}</button>`;
 
+/* ── 관리자 모드 ── */
+async function post(body) {
+  // text/plain 이어야 Apps Script 가 받는다 (OPTIONS 요청이 생기지 않음)
+  const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  return res.json();
+}
+
+function showAnswers() {
+  attempt = null;
+  show(`<div class="page">${brand()}<div class="card center"><span class="pill">정답·해설</span><h1>${esc(meta.sectionName)}</h1><div class="path">${meta.total}문항</div></div>
+    ${questions.map(q => questionHtml(q, q.opts.map((o, i) => optHtml(o, i + 1, i + 1 === q.ans ? 'right' : '', i + 1 === q.ans ? '정답' : '', 'disabled')).join(''), expHtml(q))).join('')}
+    <button class="btn" data-act="intro">처음 화면으로</button></div>`);
+  typeset();
+}
+
+async function clearAdmin(btn) {
+  btn.disabled = true;
+  btn.textContent = '지우고 있습니다...';
+  try {
+    const r = await post({ action: 'clear', admin: ticket, quiz_id: quizId });
+    if (!r.ok) throw new Error(r.error);
+    Object.assign(me, { best: null, total: null, tries: 0 });
+    btn.textContent = `관리자 기록 ${r.cleared}개를 지웠습니다`;
+  } catch (e) {
+    console.warn('삭제 실패', e);
+    btn.disabled = false;
+    btn.textContent = '지우지 못했습니다. 다시 누르기';
+  }
+}
+
 /* ── 시작 화면 ── */
+function showAdminIntro() {
+  show(`<div class="page">${brand()}<div class="card center"><span class="pill">관리자 모드</span><h1>${esc(meta.sectionName)}</h1><div class="path">${esc([meta.subjectName, meta.mainName, meta.subName].join(' · '))}</div>
+    <div class="stats"><div class="stat"><b>${meta.total}문항</b><span>시간 제한 없음</span></div><div class="stat"><b>${me.tries}개</b><span>관리자 기록</span></div></div>
+    <button class="btn" data-act="answers">정답·해설 모두 보기</button><button class="btn ghost" data-act="start">학생처럼 풀어 보기</button>
+    ${me.tries ? '<button class="btn ghost" data-act="clear">관리자 기록 지우기</button>' : ''}
+    <p class="hint">끝까지 풀면 시트에 "관리자" 이름으로 저장됩니다. 학생 기록과 섞이지 않습니다.</p></div></div>`);
+}
+
 function showIntro() {
+  if (ticket) return showAdminIntro();
   const d = me && draft.load();
   const n = d ? Object.keys(d.answers || {}).length : 0;
   const who = me ? `<div class="who"><b>${esc(me.name)}</b> 학생</div>` : '';
@@ -271,7 +318,7 @@ function showResult() {
     <div class="stats" style="margin-bottom:0"><div class="stat"><b>${total - wrong.length}개</b><span>정답</span></div><div class="stat"><b>${wrong.length}개</b><span>오답</span></div><div class="stat"><b>${fmtTime(attempt.sec)}</b><span>풀이 시간</span></div></div></div>
     <div class="save" id="save" role="status">${me ? '점수를 저장하고 있습니다...' : '기록 없이 푼 결과라 점수가 저장되지 않습니다.'}</div>
     ${wrong.length ? `<h2>틀린 문제 다시 풀기</h2>${wrong.map(q => questionHtml(q, q.opts.map((o, i) => optHtml(o, i + 1)).join(''), `<div class="mine">${answers[q.num] ? `처음에 고른 답은 ${answers[q.num]}번입니다. ` : '풀지 않은 문제입니다. '}답을 고르면 정답과 해설이 나옵니다.</div>`)).join('')}` : ''}
-    <div style="margin-top:1.5rem">${token ? `<a class="btn" href="${feedUrl}">내 피드로 돌아가기</a>` : ''}<button class="btn ghost" data-act="start">처음부터 다시 풀기</button></div></div>`);
+    <div style="margin-top:1.5rem">${token ? `<a class="btn" href="${feedUrl}">내 피드로 돌아가기</a>` : ticket ? '<button class="btn" data-act="answers">정답·해설 모두 보기</button>' : ''}<button class="btn ghost" data-act="start">처음부터 다시 풀기</button></div></div>`);
   typeset();
 }
 
@@ -282,7 +329,7 @@ function reveal(section, n) {
     return k === q.ans ? optHtml(o, k, 'right', '정답', 'disabled') : k === n ? optHtml(o, k, 'miss', '오답', 'disabled') : optHtml(o, k, '', '', 'disabled');
   }).join('');
   section.querySelector('.mine').remove();
-  section.insertAdjacentHTML('beforeend', `<div class="exp"><b>해설</b>${mathText(q.exp)}</div>${q.sol ? `<div class="sol"><img src="${esc(q.sol)}" alt="${q.num}번 해설 그림"></div>` : ''}`);
+  section.insertAdjacentHTML('beforeend', expHtml(q));
   typeset();
 }
 
@@ -293,18 +340,13 @@ async function saveAttempt() {
   box.textContent = '점수를 저장하고 있습니다...';
   let state;
   try {
-    // text/plain 이어야 Apps Script 가 받는다 (OPTIONS 요청이 생기지 않음)
-    const res = await fetch(API_URL, {
-      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        token, quiz_id: quizId, attempt_id: sent.id, score: sent.score, total: questions.length, sec: sent.sec, answers: sent.answers,
+    const data = await post({
+        ...(ticket ? { admin: ticket } : { token }), quiz_id: quizId, attempt_id: sent.id, score: sent.score, total: questions.length, sec: sent.sec, answers: sent.answers,
         names: { subject: meta.subjectName, main: meta.mainName, sub: meta.subName, section: meta.sectionName },
-      }),
     });
-    const data = await res.json();
     if (!data.ok) throw new Error(data.error);
     Object.assign(me, { best: data.best, total: data.total, tries: data.tries });
-    state = ['save done', `저장했습니다. 내 최고 점수: ${data.best}\u00a0/\u00a0${data.total}`];
+    state = ['save done', ticket ? `시트에 관리자 기록으로 저장했습니다. 관리자 기록 ${data.tries}개<button class="btn ghost" data-act="clear">관리자 기록 지우기</button>` : `저장했습니다. 내 최고 점수: ${data.best}\u00a0/\u00a0${data.total}`];
     if (attempt === sent) draft.clear();
   } catch (e) {
     console.warn('저장 실패', e);
@@ -322,6 +364,9 @@ root.addEventListener('click', e => {
     else if (a === 'resume') startQuiz(draft.load());
     else if (a === 'submit') submit();
     else if (a === 'save') saveAttempt();
+    else if (a === 'answers') showAnswers();
+    else if (a === 'intro') showIntro();
+    else if (a === 'clear') clearAdmin(act);
     else if (a === 'goto') document.getElementById('q' + act.dataset.num).scrollIntoView();
     else if (a === 'reload') location.reload();
     return;
@@ -335,10 +380,15 @@ async function init() {
   try {
     const [res, info] = await Promise.all([
       fetch(`data/${quizId}.json`),
-      token ? fetch(`${API_URL}?t=${encodeURIComponent(token)}&quiz=${quizId}`).then(r => r.json()) : null,
+      token ? fetch(`${API_URL}?t=${encodeURIComponent(token)}&quiz=${quizId}`).then(r => r.json())
+        : ticket ? post({ action: 'info', admin: ticket, quiz_id: quizId }) : null,
     ]);
     if (res.status === 404) return showMessage('퀴즈를 찾을 수 없습니다', '내 피드에서 퀴즈를 다시 열어 주세요.');
     ({ meta, questions } = await res.json());
+    if (ticket && info.error) {
+      if (info.error === 'admin expired') try { sessionStorage.removeItem('quizAdmin'); } catch (e) {}
+      return showMessage('관리자 모드를 열 수 없습니다', info.error === 'admin expired' ? '시간이 지나 닫혔습니다. 관리 앱에서 미리보기를 다시 눌러 주세요.' : '관리 앱에서 미리보기를 다시 눌러 주세요.');
+    }
     if (info && info.error) {
       return showMessage('퀴즈를 열 수 없습니다', info.error === 'not assigned' ? '아직 내 수업에 나오지 않은 퀴즈입니다.' : '선생님께 문의해 주세요.', `<a class="btn" href="${feedUrl}">내 피드로 돌아가기</a>`);
     }
