@@ -21,8 +21,23 @@
 2. 배포는 GitHub Pages 가 자동 반영 (수동 배포 불필요)
 3. 큰 결정은 노션 작업 색인의 "과거 작업 기록"에 한 줄 추가
 
-## HTML 템플릿 규칙 (하드윈)
-- **기준 템플릿 파일**: `phy-quiz-3_2_1_energy-level.html`
+## 피드 응시 구조 (2026-12-24부터, PHY 적용)
+- 학생은 개인 피드에서 퀴즈를 연다. 이름·학교·전화번호를 입력하지 않고 피드 토큰으로 응시자를 안다.
+- **응시 화면은 `quiz.html` 하나**. 주소: `quiz.html?q=<quiz_id>#t=<토큰>` (토큰 없이 열면 기록 없이 풀기만 된다)
+- **문항**: `data/<quiz_id>.json`, 그림: `img/<quiz_id>/`, 목록: `data/index.json` (피드가 퀴즈 이름을 여기서 읽는다)
+- **quiz_id**: `과목-대-중-섹션`, 회차가 나뉘면 `-T1`, `-T2`. 예: `PHY-1-1-1`, `PHY-3-1-2-T2`
+- **수업에 내기**: 관리 앱 "수업 후 입력"의 온라인 퀴즈 칸에서 회차마다 고른다. academy_db `lessons.quiz_sections` 에 quiz_id가 쉼표로 저장된다. 수업 날짜가 된 뒤부터 그 반 학생만 열 수 있다.
+- **서버**: `../physicsatoz_feed` 의 `Quiz.js`. 점수는 academy_db 의 과목 탭에 한 번 응시할 때마다 한 줄씩 쌓인다. 통과 기준은 90%, 최고점 기준.
+- 색과 글꼴은 학생 피드(`students/s/index.html`)와 같은 값을 쓴다.
+- `phy-quiz-*.html` 은 옛 주소를 새 화면으로 넘기는 파일이다. 옛 HTML 원본은 Git 히스토리에 있다.
+- **수식**: `data/*.json` 안에서 `$...$` LaTeX로 적는다(여기는 유니코드 아래첨자 규칙의 예외). 글자로 적힌 수식은 `node tools/texify.js <quiz_id>` 로 바꾼다. `--list` 를 붙이면 미리 보기만 한다. 대문자 물리량은 파일 안의 `CAPS` 에 퀴즈마다 적는다. 단위뿐인 값(`5 N`)은 글자로 둔다.
+- 긴 식은 `quiz.html` 의 `mathText` 가 등호나 +, − 앞에서 줄을 바꾼다.
+- PHY 문항은 2026-12-24에 전부 풀어 보고 `data/*.json` 에서 직접 고쳤다. **PHY를 `extract_quiz.js` 로 다시 뽑으면 고친 내용이 사라진다.**
+- **전기 모의A·B(2-3-1, 2-3-2)는 온라인 퀴즈에 두지 않는다**(2026-12-24 사용자 지시로 삭제). Git 히스토리에서 되살리거나 다시 뽑지 않는다.
+- 다른 과목을 옮길 때: `node tools/extract_quiz.js <옛 HTML 폴더> mec` (옛 HTML을 덮어쓰므로 먼저 다른 폴더에 복사)
+
+## 옛 HTML 템플릿 규칙 (아직 옮기지 않은 MEC·SCH 퀴즈만)
+- **기준 템플릿 파일**: `mec-quiz-3_1_1_shm.html`
 - **CSS/JS 변경 금지**: 모든 HTML 이 같은 CSS/JS 를 쓴다. 템플릿 일관성을 CSS 해시 · JS 해시로 검증 가능.
 - **파일명 규칙**: `{과목소문자}-quiz-{대}_{중}_{섹}_{en_slug}.html`
   - 예: `mec-quiz-1_1_1_newton2d.html`
@@ -42,7 +57,7 @@
 - `balance_answers.py` — 정답 분포 균등화
 - `push.py` — 파일 관리
 
-## 점수 저장
+## 점수 저장 (옛 템플릿)
 - **Google Sheets** 웹앱(`GS_ENDPOINT`)으로만 저장한다. Airtable 코드는 2026-12-15 에 모든 HTML 에서 제거했다.
 - 저장 확인용 페이지: `test-quiz-sheets.html`
 - **점수 필드**: 이름, 학교, 날짜, 섹션명, 총점, 총문항수, 풀이시간

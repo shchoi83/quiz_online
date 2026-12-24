@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>온라인 퀴즈 · 물리는 최성훈</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  /* 색과 글꼴은 학생 피드(students/s/index.html)와 같은 값을 쓴다 */
+  :root {
+    --bg:#f8fafc; --card:#fff; --fg:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --accent:#2563eb; --accent-dark:#1e40af; --accent-soft:#dbeafe;
+    --success:#15803d; --success-soft:#dcfce7; --wrong:#dc2626; --wrong-soft:#fef2f2; --warn:#ea580c;
+    --neutral-soft:#f1f5f9; --neutral-hover:#e2e8f0;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:18px}
+  body{font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);color:var(--fg);line-height:1.55;-webkit-font-smoothing:antialiased;letter-spacing:-0.01em;min-height:100vh;word-break:keep-all;overflow-wrap:anywhere}
+  button{font-family:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  [hidden]{display:none!important}
+  .page{max-width:640px;margin:0 auto;padding:1.5rem 1rem 4rem}
+  .brand-strip{display:flex;justify-content:space-between;align-items:center;font-size:0.9rem;color:var(--muted);margin-bottom:1.25rem}
+  .brand-name{font-weight:700;color:var(--accent);font-size:1rem}
+  .brand-strip a{color:var(--muted);text-decoration:none;padding:0.4rem 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1.8rem 1.4rem 1.5rem;margin-bottom:1rem}
+  .center{text-align:center}
+  .pill{display:inline-block;background:var(--accent-soft);color:var(--accent);font-weight:700;padding:0.2rem 0.7rem;border-radius:999px;font-size:0.85rem}
+  h1{font-size:1.75rem;font-weight:800;letter-spacing:-0.02em;line-height:1.3;margin:0.7rem 0 0.3rem}
+  .path{color:var(--muted);font-size:0.95rem}
+  .who{margin-top:1.3rem;font-size:1.15rem}
+  .who b{font-weight:800}
+  .stats{display:flex;background:var(--neutral-soft);border-radius:12px;margin:1.3rem 0;padding:0.9rem 0}
+  .stat{flex:1;text-align:center}
+  .stat + .stat{border-left:1px solid var(--line)}
+  .stat b{display:block;font-size:1.2rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .stat span{font-size:0.85rem;color:var(--muted)}
+  .btn{display:block;width:100%;min-height:54px;padding:0.85rem 1.2rem;border-radius:999px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:1.1rem;font-weight:700;text-align:center;text-decoration:none}
+  .btn.ghost{background:var(--card);color:var(--accent)}
+  .btn + .btn{margin-top:0.6rem}
+  .btn:disabled{opacity:0.6;cursor:default}
+  @media (hover:hover){.btn:not(:disabled):hover{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}.opt:not(:disabled):not(.on):hover{background:var(--neutral-hover)}}
+  .hint{font-size:0.95rem;color:var(--muted);margin-top:0.9rem}
+
+  .topbar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+  .topbar-in{max-width:640px;margin:0 auto;padding:0.75rem 1rem;display:flex;align-items:center;gap:0.9rem;font-size:0.95rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .bar{flex:1;height:8px;border-radius:999px;background:var(--neutral-hover);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width 0.2s}
+  .time{color:var(--muted)}
+
+  .q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:1.25rem 1.2rem;margin-bottom:1rem;scroll-margin-top:4.2rem}
+  .q-no{font-size:0.95rem;font-weight:800;color:var(--accent)}
+  .q-text{font-size:1.1rem;font-weight:600;line-height:1.6;white-space:pre-line;margin-top:0.2rem}
+  .q-fig{margin-top:1rem;text-align:center}
+  .q-fig img,.sol img{max-width:100%;height:auto}
+  .box{margin-top:1rem;border:1px solid var(--line);border-radius:12px;padding:0.8rem 1rem;font-size:1.02rem}
+  .box-label{font-size:0.88rem;font-weight:700;color:var(--muted);margin-bottom:0.3rem}
+  .box p + p{margin-top:0.3rem}
+  .opts{margin-top:1rem;display:grid;grid-template-columns:minmax(0,1fr);gap:0.5rem}
+  .opt{display:flex;align-items:center;gap:0.75rem;width:100%;min-height:52px;padding:0.7rem 0.9rem;border:2px solid transparent;border-radius:12px;background:var(--neutral-soft);font-size:1.03rem;line-height:1.45;text-align:left}
+  .opt:disabled{cursor:default;color:inherit}
+  .opt-no{flex-shrink:0;width:1.7rem;height:1.7rem;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);font-size:0.9rem;font-weight:700;color:var(--muted)}
+  .opt-body{flex:1;min-width:0}
+  .opt.on{border-color:var(--accent);background:var(--accent-soft)}
+  .opt.on .opt-no{background:var(--accent);border-color:var(--accent);color:#fff}
+  .opt.right{border-color:var(--success);background:var(--success-soft)}
+  .opt.right .opt-no{background:var(--success);border-color:var(--success);color:#fff}
+  .opt.miss{border-color:var(--wrong);background:var(--wrong-soft)}
+  .opt.miss .opt-no{background:var(--wrong);border-color:var(--wrong);color:#fff}
+  .mark{font-size:0.88rem;font-weight:700;flex-shrink:0}
+  .right .mark{color:var(--success)} .miss .mark{color:var(--wrong)}
+  .exp{margin-top:0.9rem;padding:0.9rem 1rem;border-radius:12px;background:var(--neutral-soft);font-size:1rem;line-height:1.65;white-space:pre-line}
+  .exp b{display:block;font-size:0.9rem;color:var(--muted)}
+  .sol{margin-top:0.9rem;text-align:center}
+  .mine{font-size:0.95rem;color:var(--muted);margin-top:0.8rem}
+
+  .left-note{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:0.9rem 1rem;margin-bottom:0.8rem;font-size:1rem}
+  .score{font-size:3.4rem;font-weight:800;letter-spacing:-0.03em;line-height:1.1;margin-top:0.8rem;font-variant-numeric:tabular-nums}
+  .score small{font-size:1.4rem;color:var(--muted);font-weight:700}
+  .good{color:var(--success)} .ok{color:var(--accent)} .low{color:var(--warn)}
+  .verdict{font-size:1.1rem;font-weight:600;margin-top:0.4rem}
+  .save{border-radius:12px;padding:0.8rem 1rem;margin-bottom:1rem;font-size:1rem;background:var(--neutral-soft)}
+  .save.done{background:var(--success-soft);color:var(--success);font-weight:600}
+  .save.fail{background:var(--wrong-soft);color:#991b1b}
+  .save .btn{margin-top:0.7rem}
+  h2{font-size:1.25rem;font-weight:700;margin:1.75rem 0 1rem;padding-left:0.25rem}
+  .loader{text-align:center;padding:4rem 1rem;color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  @media (max-width:420px){.opt{gap:0.6rem;padding:0.7rem 0.7rem}}
+</style>
+<script>
+  window.MathJax = { tex: { inlineMath: [['$', '$']], displayMath: [['$$', '$$']] }, chtml: { scale: 0.93 }, startup: { typeset: false } };
+</script>
+</head>
+<body>
+<div id="root"><div class="loader">불러오는 중...</div></div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+// 학생 피드와 같은 서버. ?api= 는 내 컴퓨터에서 시험할 때만 듣는다
+const API_URL = (LOCAL && params.get('api')) ||
+  'https://script.google.com/macros/s/AKfycbzwdmU1Y8xUWVQm7ErCO4J8jyJAr_PwVmbQHglD-7zgxbGj-73we6n7DP-WSgaiMI4u/exec';
+const PASS = 0.9;   // 통과 기준 (quiz_DB/rules/operations.yaml)
+
+const quizId = (params.get('q') || '').trim().toUpperCase();
+// 토큰은 # 뒤에 둔다. 서버 접속 기록에 남지 않는다
+const token = (new URLSearchParams(location.hash.slice(1)).get('t') || '').trim();
+const feedUrl = '/students/s/' + encodeURIComponent(token) + '/';
+const draftKey = 'quiz:' + token + ':' + quizId;
+
+const root = document.getElementById('root');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// 휴대폰에서 긴 식이 칸을 넘지 않게, 등호나 +, − 앞에서 줄이 바뀔 수 있도록 식을 나눈다
+function splitTex(tex, ops) {
+  const parts = [''];
+  let depth = 0, bar = false;
+  for (const t of tex.match(/\\[a-zA-Z]+|\\.|[\s\S]/g) || []) {
+    if (t === '{' || t === '(' || t === '\\left') depth++;
+    if (t === '|') bar = !bar;
+    if (!depth && !bar && ops.includes(t) && parts[parts.length - 1].trim()) parts.push('{}');
+    parts[parts.length - 1] += t;
+    if (t === '}' || t === ')' || t === '\\right') depth--;
+  }
+  return parts;
+}
+const RELATIONS = ['=', '<', '>', '\\approx', '\\propto', '\\Rightarrow', '\\ne', '\\neq', '\\to'];
+const texLength = t => t.replace(/\\(?:dfrac|frac|mathrm|text|left|right)/g, '').replace(/\\[a-zA-Z]+/g, 'x').replace(/[{}_^\s]/g, '').length;
+const mathText = s => esc(String(s ?? '').replace(/\$([^$]+)\$/g, (all, tex) => {
+  if (texLength(tex) < 14) return all;
+  return splitTex(tex, RELATIONS).flatMap(p => texLength(p) < 15 ? [p] : splitTex(p.replace(/^\{\}/, ''), ['+', '-', '\\times']).map((x, i) => i || !p.startsWith('{}') ? x : '{}' + x))
+    .map(p => `$${p}$`).join('\u200b');
+}))
+  // 짧은 기호 뒤의 조사(t로, v를)가 다음 줄로 떨어지지 않게 묶는다
+  .replace(/\$[^$]{1,12}\$[가-힣]{1,3}(?![가-힣])/g, m => `<span style="white-space:nowrap">${m}</span>`);
+const fmtTime = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+const grade = r => r >= PASS ? 'good' : r >= 0.7 ? 'ok' : 'low';
+
+let meta, questions, me = null;      // me: { name, best, total, tries }  토큰이 없으면 null
+let answers = {}, baseSec = 0, startedAt = 0, ticker = null, attempt = null;
+
+const elapsed = () => baseSec + Math.floor((Date.now() - startedAt) / 1000);
+const brand = () => `<div class="brand-strip"><span class="brand-name">물리는 최성훈</span>${token ? `<a href="${feedUrl}">내 피드로 돌아가기</a>` : '<span>physicsatoz.com</span>'}</div>`;
+
+/* ── 풀던 답 보관: 새로고침하거나 전화가 와도 이어서 푼다 ── */
+const draft = {
+  load() { try { return JSON.parse(localStorage.getItem(draftKey)); } catch (e) { return null; } },
+  save() { if (token) try { localStorage.setItem(draftKey, JSON.stringify({ answers, sec: elapsed() })); } catch (e) {} },
+  clear() { try { localStorage.removeItem(draftKey); } catch (e) {} },
+};
+
+/* ── 수식 ── */
+let mathReady = null;
+function typeset() {
+  if (!questions.some(q => (q.text + q.opts.join('') + q.exp).includes('$'))) return;
+  mathReady = mathReady || new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js';
+    s.onload = ok; s.onerror = no;
+    document.head.append(s);
+  }).then(() => MathJax.startup.promise);
+  mathReady.then(() => MathJax.typesetPromise([root])).catch(() => {});
+}
+
+function show(html) {
+  if (window.MathJax && MathJax.typesetClear) MathJax.typesetClear();
+  root.innerHTML = html;
+  scrollTo(0, 0);
+}
+
+function showMessage(title, text, buttons = '') {
+  show(`<div class="page">${brand()}<div class="card center"><h1>${esc(title)}</h1><p class="hint" style="margin-bottom:1.2rem">${esc(text)}</p>${buttons}</div></div>`);
+}
+
+/* ── 문항 한 개 ── */
+function questionHtml(q, optsHtml, tail = '') {
+  // 문장 속의 "<보기>에서"가 아니라 마지막에 나오는 보기 표시에서 나눈다
+  const cut = q.text.match(/^([\s\S]*)(?:\[보기\]|<보기>)(?!에서)([\s\S]*)$/);
+  const [body, rest] = cut ? [cut[1], cut[2]] : [q.text, ''];
+  const items = rest.split('\n').map(s => s.trim()).filter(Boolean);
+  const box = items.length ? `<div class="box"><div class="box-label">보기</div>${items.map(i => `<p>${mathText(i)}</p>`).join('')}</div>` : '';
+  const fig = q.fig ? `<div class="q-fig"><img src="${esc(q.fig)}" alt="${q.num}번 문제 그림" loading="lazy"></div>` : '';
+  return `<section class="q" id="q${q.num}" data-num="${q.num}"><div class="q-no">${q.num}번</div><div class="q-text">${mathText(body.trim())}</div>${fig}${box}<div class="opts">${optsHtml}</div>${tail}</section>`;
+}
+const optHtml = (text, n, cls = '', mark = '', attr = '') =>
+  `<button type="button" class="opt ${cls}" data-opt="${n}" ${attr}><span class="opt-no">${n}</span><span class="opt-body">${mathText(text)}</span>${mark ? `<span class="mark">${mark}</span>` : ''}</button>`;
+
+/* ── 시작 화면 ── */
+function showIntro() {
+  const d = me && draft.load();
+  const n = d ? Object.keys(d.answers || {}).length : 0;
+  const who = me ? `<div class="who"><b>${esc(me.name)}</b> 학생</div>` : '';
+  const best = me && me.tries ? `${me.best} / ${me.total}` : '없음';
+  const stats = me
+    ? `<div class="stats"><div class="stat"><b>${meta.total}문항</b><span>시간 제한 없음</span></div><div class="stat"><b>${best}</b><span>내 최고 점수</span></div><div class="stat"><b>${me.tries}번</b><span>응시</span></div></div>`
+    : `<div class="stats"><div class="stat"><b>${meta.total}문항</b><span>시간 제한 없음</span></div></div>`;
+  const buttons = !me
+    ? `<p class="hint" style="margin-bottom:1.2rem">점수를 남기려면 내 피드에서 이 퀴즈를 열어 주세요.</p><button class="btn ghost" data-act="start">기록 없이 풀어 보기</button>`
+    : n
+      ? `<button class="btn" data-act="resume">이어서 풀기 (${n}문항 풀었음)</button><button class="btn ghost" data-act="start">처음부터 풀기</button>`
+      : `<button class="btn" data-act="start">${me.tries ? '다시 응시하기' : '시작하기'}</button>`;
+  show(`<div class="page">${brand()}<div class="card center"><span class="pill">온라인 퀴즈</span><h1>${esc(meta.sectionName)}</h1><div class="path">${esc([meta.subjectName, meta.mainName, meta.subName].join(' · '))}</div>${who}${stats}${buttons}</div></div>`);
+}
+
+/* ── 풀이 화면 ── */
+function startQuiz(saved) {
+  answers = saved ? saved.answers : {};
+  baseSec = saved ? saved.sec || 0 : 0;
+  startedAt = Date.now();
+  attempt = null;
+  if (!saved) draft.clear();
+  show(`<div class="topbar"><div class="topbar-in"><span id="count"></span><div class="bar"><i id="fill"></i></div><span class="time" id="time"></span></div></div>
+    <div class="page">${questions.map(q => questionHtml(q, q.opts.map((o, i) => optHtml(o, i + 1, answers[q.num] === i + 1 ? 'on' : '', '', `aria-pressed="${answers[q.num] === i + 1}"`)).join(''))).join('')}
+    <div class="left-note" id="leftNote" hidden></div><button class="btn" data-act="submit" id="submitBtn">제출하기</button></div>`);
+  updateProgress();
+  clearInterval(ticker);
+  const tick = () => { document.getElementById('time').textContent = fmtTime(elapsed()); if (elapsed() % 10 === 0 && Object.keys(answers).length) draft.save(); };
+  tick();
+  ticker = setInterval(tick, 1000);
+  typeset();
+}
+
+function updateProgress() {
+  const n = Object.keys(answers).length;
+  document.getElementById('count').textContent = `${n} / ${questions.length}`;
+  document.getElementById('fill').style.width = `${n / questions.length * 100}%`;
+}
+
+function choose(section, n) {
+  answers[section.dataset.num] = n;
+  section.querySelectorAll('.opt').forEach(b => {
+    const on = Number(b.dataset.opt) === n;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  document.getElementById('leftNote').hidden = true;
+  document.getElementById('submitBtn').textContent = '제출하기';
+  updateProgress();
+  draft.save();
+}
+
+function submit() {
+  const left = questions.filter(q => !answers[q.num]);
+  const note = document.getElementById('leftNote');
+  if (left.length && note.hidden) {
+    note.innerHTML = `<b>${left.length}문항</b>을 아직 풀지 않았습니다.<button class="btn ghost" style="margin-top:0.7rem" data-act="goto" data-num="${left[0].num}">${left[0].num}번으로 가기</button>`;
+    note.hidden = false;
+    document.getElementById('submitBtn').textContent = '이대로 제출하기';
+    note.scrollIntoView({ block: 'center' });
+    return;
+  }
+  clearInterval(ticker);
+  const score = questions.filter(q => answers[q.num] === q.ans).length;
+  attempt = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 10),
+    score, sec: elapsed(), answers: questions.map(q => answers[q.num] || 0).join(','),
+  };
+  showResult();
+  if (me) saveAttempt();
+}
+
+/* ── 결과 화면 ── */
+function showResult() {
+  const total = questions.length, ratio = attempt.score / total;
+  const wrong = questions.filter(q => answers[q.num] !== q.ans);
+  const verdict = !wrong.length ? '전부 맞혔습니다!' : ratio >= PASS ? '통과했습니다.' : '90% 이상 맞히면 통과입니다. 틀린 문제를 확인하고 다시 응시해 보세요.';
+  show(`<div class="page">${brand()}<div class="card center"><span class="pill">${esc(meta.sectionName)}</span>
+    <div class="score ${grade(ratio)}">${attempt.score}<small> / ${total}</small></div><div class="verdict">${verdict}</div>
+    <div class="stats" style="margin-bottom:0"><div class="stat"><b>${total - wrong.length}개</b><span>정답</span></div><div class="stat"><b>${wrong.length}개</b><span>오답</span></div><div class="stat"><b>${fmtTime(attempt.sec)}</b><span>풀이 시간</span></div></div></div>
+    <div class="save" id="save" role="status">${me ? '점수를 저장하고 있습니다...' : '기록 없이 푼 결과라 점수가 저장되지 않습니다.'}</div>
+    ${wrong.length ? `<h2>틀린 문제 다시 풀기</h2>${wrong.map(q => questionHtml(q, q.opts.map((o, i) => optHtml(o, i + 1)).join(''), `<div class="mine">${answers[q.num] ? `처음에 고른 답은 ${answers[q.num]}번입니다. ` : '풀지 않은 문제입니다. '}답을 고르면 정답과 해설이 나옵니다.</div>`)).join('')}` : ''}
+    <div style="margin-top:1.5rem">${token ? `<a class="btn" href="${feedUrl}">내 피드로 돌아가기</a>` : ''}<button class="btn ghost" data-act="start">처음부터 다시 풀기</button></div></div>`);
+  typeset();
+}
+
+function reveal(section, n) {
+  const q = questions.find(x => x.num === Number(section.dataset.num));
+  section.querySelector('.opts').innerHTML = q.opts.map((o, i) => {
+    const k = i + 1;
+    return k === q.ans ? optHtml(o, k, 'right', '정답', 'disabled') : k === n ? optHtml(o, k, 'miss', '오답', 'disabled') : optHtml(o, k, '', '', 'disabled');
+  }).join('');
+  section.querySelector('.mine').remove();
+  section.insertAdjacentHTML('beforeend', `<div class="exp"><b>해설</b>${mathText(q.exp)}</div>${q.sol ? `<div class="sol"><img src="${esc(q.sol)}" alt="${q.num}번 해설 그림"></div>` : ''}`);
+  typeset();
+}
+
+async function saveAttempt() {
+  const sent = attempt;
+  const box = document.getElementById('save');
+  box.className = 'save';
+  box.textContent = '점수를 저장하고 있습니다...';
+  let state;
+  try {
+    // text/plain 이어야 Apps Script 가 받는다 (OPTIONS 요청이 생기지 않음)
+    const res = await fetch(API_URL, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        token, quiz_id: quizId, attempt_id: sent.id, score: sent.score, total: questions.length, sec: sent.sec, answers: sent.answers,
+        names: { subject: meta.subjectName, main: meta.mainName, sub: meta.subName, section: meta.sectionName },
+      }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    Object.assign(me, { best: data.best, total: data.total, tries: data.tries });
+    state = ['save done', `저장했습니다. 내 최고 점수: ${data.best}\u00a0/\u00a0${data.total}`];
+    if (attempt === sent) draft.clear();
+  } catch (e) {
+    console.warn('저장 실패', e);
+    state = ['save fail', '점수를 저장하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.<button class="btn" data-act="save">다시 저장하기</button>'];
+  }
+  // 저장하는 사이 새로 응시를 시작했으면 화면은 건드리지 않는다
+  if (attempt === sent && box.isConnected) { box.className = state[0]; box.innerHTML = state[1]; }
+}
+
+root.addEventListener('click', e => {
+  const act = e.target.closest('[data-act]');
+  if (act) {
+    const a = act.dataset.act;
+    if (a === 'start') startQuiz();
+    else if (a === 'resume') startQuiz(draft.load());
+    else if (a === 'submit') submit();
+    else if (a === 'save') saveAttempt();
+    else if (a === 'goto') document.getElementById('q' + act.dataset.num).scrollIntoView();
+    else if (a === 'reload') location.reload();
+    return;
+  }
+  const opt = e.target.closest('.opt');
+  if (opt && !opt.disabled) (attempt ? reveal : choose)(opt.closest('.q'), Number(opt.dataset.opt));
+});
+
+async function init() {
+  if (!/^[A-Z]{3}-\d+-\d+-\d+(-T\d+)?$/.test(quizId)) return showMessage('퀴즈를 찾을 수 없습니다', '내 피드에서 퀴즈를 다시 열어 주세요.');
+  try {
+    const [res, info] = await Promise.all([
+      fetch(`data/${quizId}.json`),
+      token ? fetch(`${API_URL}?t=${encodeURIComponent(token)}&quiz=${quizId}`).then(r => r.json()) : null,
+    ]);
+    if (res.status === 404) return showMessage('퀴즈를 찾을 수 없습니다', '내 피드에서 퀴즈를 다시 열어 주세요.');
+    ({ meta, questions } = await res.json());
+    if (info && info.error) {
+      return showMessage('퀴즈를 열 수 없습니다', info.error === 'not assigned' ? '아직 내 수업에 나오지 않은 퀴즈입니다.' : '선생님께 문의해 주세요.', `<a class="btn" href="${feedUrl}">내 피드로 돌아가기</a>`);
+    }
+    me = info;
+    document.title = meta.sectionName + ' · 온라인 퀴즈';
+    showIntro();
+  } catch (e) {
+    console.warn(e);
+    showMessage('연결하지 못했습니다', '인터넷 연결을 확인해 주세요.', '<button class="btn" data-act="reload">다시 시도하기</button>');
+  }
+}
+init();
+</script>
+</body>
+</html>
