@@ -394,7 +394,9 @@ async function init() {
     }
     me = info;
     document.title = meta.sectionName + ' · 온라인 퀴즈';
-    showIntro();
+    // 관리 앱의 '온라인 퀴즈 현황'에서 열면 시작 화면 없이 문제와 정답을 바로 보여 준다
+    if (ticket && hash.get('v') === 'answers') showAnswers();
+    else showIntro();
   } catch (e) {
     console.warn(e);
     showMessage('연결하지 못했습니다', '인터넷 연결을 확인해 주세요.', '<button class="btn" data-act="reload">다시 시도하기</button>');
